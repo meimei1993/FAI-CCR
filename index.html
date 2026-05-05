@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FAI / CCR Excel Generator - Supplier Lookup Version</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #eef8ff;
+      --panel: rgba(255,255,255,0.94);
+      --primary: #4ea7d8;
+      --primary-dark: #227dad;
+      --accent: #ffd8ea;
+      --text: #243341;
+      --muted: #6d7e8b;
+      --border: #cce8f8;
+      --danger: #e85061;
+      --ok: #2f9e72;
+      --warning: #d99023;
+      --shadow: 0 16px 40px rgba(51,119,153,.16);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(255,216,234,.55), transparent 26%),
+        radial-gradient(circle at 88% 6%, rgba(169,220,255,.55), transparent 28%),
+        linear-gradient(135deg, #f7fcff 0%, var(--bg) 100%);
+    }
+
+    header {
+      padding: 24px 28px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: .5px;
+    }
+
+    header p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    .container {
+      padding: 0 24px 28px;
+      display: grid;
+      grid-template-columns: 390px minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .section {
+      padding: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section:last-child {
+      border-bottom: 0;
+    }
+
+    .section h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    .section h3 {
+      margin: 14px 0 10px;
+      font-size: 15px;
+      color: #315266;
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+      margin: 8px 0 0;
+    }
+
+    .upload-card {
+      border: 1.5px dashed #aadcf4;
+      background: #f7fcff;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .upload-card strong {
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      padding: 9px;
+      border-radius: 12px;
+      background: white;
+      color: var(--text);
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #385163;
+    }
+
+    select, input[type="number"], input[type="text"], input[type="date"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+      background: white;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(78,167,216,.15);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 15px;
+      color: white;
+      background: var(--primary);
+      font-weight: 800;
+      cursor: pointer;
+      transition: .18s ease;
+      min-height: 38px;
+    }
+
+    button:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    button.secondary {
+      background: white;
+      color: var(--primary-dark);
+      border: 1px solid var(--border);
+    }
+
+    button.secondary:hover {
+      background: #eef9ff;
+    }
+
+    button.danger {
+      background: var(--danger);
+    }
+
+    button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .status-box {
+      padding: 14px 16px;
+      background: #f7fcff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+
+    .status-box.ok {
+      color: #17664a;
+      border-color: rgba(47,158,114,.35);
+      background: rgba(47,158,114,.08);
+    }
+
+    .status-box.warn {
+      color: #82510d;
+      border-color: rgba(217,144,35,.38);
+      background: rgba(217,144,35,.08);
+    }
+
+    .mapping-shell {
+      padding: 18px;
+    }
+
+    .mapping-toolbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .mapping-toolbar h2 {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    .mapping-table-wrap {
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: white;
+      max-height: calc(100vh - 250px);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1060px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #e7f3fa;
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: middle;
+      font-size: 13px;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #eef9ff;
+      color: #2f5269;
+      font-size: 12px;
+      letter-spacing: .2px;
+    }
+
+    tr:hover td {
+      background: #fbfdff;
+    }
+
+    .col-letter {
+      font-weight: 800;
+      color: var(--primary-dark);
+      white-space: nowrap;
+    }
+
+    .template-header {
+      font-weight: 800;
+      min-width: 190px;
+    }
+
+    .small {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .empty {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 12px;
+      background: #eef9ff;
+      color: var(--primary-dark);
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+
+    .lookup-box {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      background: #fbfdff;
+      margin-top: 10px;
+    }
+
+    .preview-area {
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: auto;
+      max-height: 260px;
+      background: white;
+    }
+
+    .preview-area table {
+      min-width: 900px;
+    }
+
+    .warning-list {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(217,144,35,.38);
+      background: rgba(217,144,35,.08);
+      color: #82510d;
+      font-size: 13px;
+      line-height: 1.6;
+      max-height: 180px;
+      overflow: auto;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .checkbox-row input {
+      margin-top: 3px;
+    }
+
+    .hidden { display: none; }
+
+    footer {
+      padding: 0 24px 20px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    @media (max-width: 1080px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+
+      .mapping-table-wrap {
+        max-height: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div>
+      <h1>FAI / CCR Excel Generator</h1>
+      <p>
+        上傳 CCR / FAI Template，再上傳來源 Excel。<br>
+        可設定欄位對應，也支援 Supplier 多層查詢：來源其他 Sheet → Template Sheet2 → Template Sheet3。
+      </p>
+    </div>
+    <div class="pill">獨立 HTML｜Supplier Lookup Version</div>
+  </header>
+
+  <main class="container">
+    <aside class="panel">
+      <div class="section">
+        <h2>1. 上傳檔案</h2>
+
+        <div class="upload-card">
+          <strong>Template Excel</strong>
+          <input id="templateFile" type="file" accept=".xlsx,.xlsm" />
+          <div id="templateName" class="note">尚未上傳 template。</div>
+        </div>
+
+        <div class="upload-card">
+          <strong>來源 Excel</strong>
+          <input id="sourceFile" type="file" accept=".xlsx,.xlsm,.xls" />
+          <div id="sourceName" class="note">尚未上傳來源資料。</div>
+        </div>
+
+        <div class="status-box" id="statusBox">請先上傳 template 和來源 Excel。</div>
+      </div>
+
+      <div class="section">
+        <h2>2. 基本設定</h2>
+
+        <div class="grid-2">
+          <div>
+            <label for="templateSheet">Template 主 Sheet</label>
+            <select id="templateSheet"></select>
+          </div>
+          <div>
+            <label for="sourceSheet">來源主 Sheet</label>
+            <select id="sourceSheet"></select>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:10px;">
+          <div>
+            <label for="templateHeaderRow">Template 表頭列</label>
+            <input id="templateHeaderRow" type="number" min="1" value="1" />
+          </div>
+          <div>
+            <label for="templateStartRow">Template 填入起始列</label>
+            <input id="templateStartRow" type="number" min="1" value="2" />
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:10px;">
+          <div>
+            <label for="sourceHeaderRow">來源主表表頭列</label>
+            <input id="sourceHeaderRow" type="number" min="1" value="1" />
+          </div>
+          <div>
+            <label for="outputName">輸出檔名</label>
+            <input id="outputName" type="text" value="CCR_FAI_Output.xlsx" />
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:10px;">
+          <div>
+            <label for="dateValue">Date 欄位使用日期</label>
+            <input id="dateValue" type="date" />
+            <div class="small">輸出會固定為 yyyy/mm/dd，不會受時區影響。</div>
+          </div>
+          <div>
+            <label for="inspectorName">Inspector 固定值</label>
+            <input id="inspectorName" type="text" value="Liao Chien Pin" />
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:10px;">
+          <div>
+            <label for="autoNumberStartRow">自動編號開始列</label>
+            <input id="autoNumberStartRow" type="number" min="1" value="3" />
+          </div>
+          <div>
+            <label for="autoNumberFirstValue">自動編號起始值</label>
+            <input id="autoNumberFirstValue" type="number" min="0" value="1" />
+          </div>
+        </div>
+
+        <p class="note">
+          目前預設：A2 保持空白，A3 開始自動編號 1、2、3……
+        </p>
+
+        <div class="lookup-box" style="margin-top:12px;">
+          <h3>資料篩選</h3>
+          <label class="checkbox-row">
+            <input id="enableLevelFilter" type="checkbox" checked />
+            <span>只保留 LEVEL = 0 和 1 的來源資料</span>
+          </label>
+
+          <div class="grid-2" style="margin-top:10px;">
+            <div>
+              <label for="levelColumn">LEVEL 欄位</label>
+              <select id="levelColumn"></select>
+            </div>
+            <div>
+              <label for="allowedLevelValues">保留的 LEVEL 值</label>
+              <input id="allowedLevelValues" type="text" value="0,1" />
+            </div>
+          </div>
+
+          <p class="note">
+            若來源 Excel 有 LEVEL 欄位，系統會預設只輸出 0 和 1；其他階層不會帶入 Template。
+          </p>
+        </div>
+
+        <div class="btn-row">
+          <button id="readBtn" disabled>讀取欄位</button>
+          <button id="autoMapBtn" class="secondary" disabled>自動猜欄位</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>3. Supplier 多層查詢設定</h2>
+
+        <div class="lookup-box">
+          <h3>來源 Excel：主表 → 其他 Sheet</h3>
+          <div class="grid-2">
+            <div>
+              <label for="mainKeyColumn">主表 Key 欄位</label>
+              <select id="mainKeyColumn"></select>
+            </div>
+            <div>
+              <label for="sourceLookupSheet">來源查詢 Sheet</label>
+              <select id="sourceLookupSheet"></select>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:10px;">
+            <div>
+              <label for="sourceLookupHeaderRow">查詢 Sheet 表頭列</label>
+              <input id="sourceLookupHeaderRow" type="number" min="1" value="1" />
+            </div>
+            <div>
+              <label for="sourceLookupKeyColumn">查詢 Sheet Key 欄位</label>
+              <select id="sourceLookupKeyColumn"></select>
+            </div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label for="sourceLookupSupplierColumn">查詢 Sheet Supplier 欄位</label>
+            <select id="sourceLookupSupplierColumn"></select>
+          </div>
+
+          <p class="note">
+            例：主表 PART_NUMBER → MFG Sheet 的 PART_NUMBER → 找到 MANUFACTURER_NAME。
+          </p>
+
+          <label class="checkbox-row">
+            <input id="enableManualSupplierInput" type="checkbox" checked />
+            <span>
+              來源查詢 Sheet 找不到 Key 時，自動跳出視窗讓我手動輸入 Supplier 名稱，
+              再繼續反查 Template Sheet2 與 Sheet3。
+            </span>
+          </label>
+        </div>
+
+        <div class="lookup-box">
+          <h3>Template Sheet2：Supplier → Supplier & Location</h3>
+          <div class="grid-3">
+            <div>
+              <label for="templateSheet2">Sheet2</label>
+              <select id="templateSheet2"></select>
+            </div>
+            <div>
+              <label for="templateSheet2SupplierCol">Supplier 欄位</label>
+              <select id="templateSheet2SupplierCol"></select>
+            </div>
+            <div>
+              <label for="templateSheet2LocationCol">Location 欄位</label>
+              <select id="templateSheet2LocationCol"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="lookup-box">
+          <h3>Template Sheet3：Supplier & Location → Prime/Sub-tier</h3>
+          <div class="grid-3">
+            <div>
+              <label for="templateSheet3">Sheet3</label>
+              <select id="templateSheet3"></select>
+            </div>
+            <div>
+              <label for="templateSheet3KeyCol">Key 欄位</label>
+              <select id="templateSheet3KeyCol"></select>
+            </div>
+            <div>
+              <label for="templateSheet3ResultCol">結果欄位</label>
+              <select id="templateSheet3ResultCol"></select>
+            </div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label for="defaultPerformedBy">找不到對照時預設值</label>
+            <input id="defaultPerformedBy" type="text" value="Sub-tier" />
+          </div>
+        </div>
+
+        <p class="note">
+          這區設定完後，欄位對應表中請把 <b>Supplier & Location</b> 設成「Supplier 多層查詢」；
+          把 <b>FAI Performed By</b> 設成「依 Sheet3 產生」。
+        </p>
+      </div>
+
+      <div class="section">
+        <h2>4. 產生 Excel</h2>
+        <div class="btn-row">
+          <button id="previewBtn" class="secondary" disabled>預覽前 5 筆</button>
+          <button id="generateBtn" disabled>產生 CCR / FAI Excel</button>
+        </div>
+        <p class="note">
+          產生時會清掉 Template 主 Sheet 的舊資料列，從起始列開始填入來源資料。
+        </p>
+      </div>
+    </aside>
+
+    <section class="panel">
+      <div class="mapping-shell">
+        <div class="mapping-toolbar">
+          <div>
+            <h2>欄位對應</h2>
+            <div class="small">指定 Template 欄位要由來源欄位、固定值、公式或多層查詢填入。</div>
+          </div>
+          <div class="pill" id="rowCountPill">來源資料：0 筆</div>
+        </div>
+
+        <div id="mappingArea" class="mapping-table-wrap">
+          <div class="empty">
+            還沒讀取欄位。<br>
+            上傳 template 和來源 Excel 後，按「讀取欄位」。
+          </div>
+        </div>
+
+        <div id="previewArea" class="preview-area hidden"></div>
+        <div id="warningArea" class="warning-list hidden"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    本工具在瀏覽器內處理 Excel；不會主動上傳到伺服器。若使用公司機密資料，請依公司規範操作。
+  </footer>
+
+  <script>
+    const templateFileInput = document.getElementById("templateFile");
+    const sourceFileInput = document.getElementById("sourceFile");
+    const templateName = document.getElementById("templateName");
+    const sourceName = document.getElementById("sourceName");
+    const statusBox = document.getElementById("statusBox");
+
+    const templateSheetSelect = document.getElementById("templateSheet");
+    const sourceSheetSelect = document.getElementById("sourceSheet");
+    const templateHeaderRowInput = document.getElementById("templateHeaderRow");
+    const templateStartRowInput = document.getElementById("templateStartRow");
+    const sourceHeaderRowInput = document.getElementById("sourceHeaderRow");
+    const outputNameInput = document.getElementById("outputName");
+    const dateValueInput = document.getElementById("dateValue");
+    const inspectorNameInput = document.getElementById("inspectorName");
+    const autoNumberStartRowInput = document.getElementById("autoNumberStartRow");
+    const autoNumberFirstValueInput = document.getElementById("autoNumberFirstValue");
+    const enableLevelFilter = document.getElementById("enableLevelFilter");
+    const levelColumnSelect = document.getElementById("levelColumn");
+    const allowedLevelValuesInput = document.getElementById("allowedLevelValues");
+
+    const mainKeyColumnSelect = document.getElementById("mainKeyColumn");
+    const sourceLookupSheetSelect = document.getElementById("sourceLookupSheet");
+    const sourceLookupHeaderRowInput = document.getElementById("sourceLookupHeaderRow");
+    const sourceLookupKeyColumnSelect = document.getElementById("sourceLookupKeyColumn");
+    const sourceLookupSupplierColumnSelect = document.getElementById("sourceLookupSupplierColumn");
+    const enableManualSupplierInput = document.getElementById("enableManualSupplierInput");
+
+    const templateSheet2Select = document.getElementById("templateSheet2");
+    const templateSheet2SupplierColSelect = document.getElementById("templateSheet2SupplierCol");
+    const templateSheet2LocationColSelect = document.getElementById("templateSheet2LocationCol");
+
+    const templateSheet3Select = document.getElementById("templateSheet3");
+    const templateSheet3KeyColSelect = document.getElementById("templateSheet3KeyCol");
+    const templateSheet3ResultColSelect = document.getElementById("templateSheet3ResultCol");
+    const defaultPerformedByInput = document.getElementById("defaultPerformedBy");
+
+    const readBtn = document.getElementById("readBtn");
+    const autoMapBtn = document.getElementById("autoMapBtn");
+    const previewBtn = document.getElementById("previewBtn");
+    const generateBtn = document.getElementById("generateBtn");
+
+    const mappingArea = document.getElementById("mappingArea");
+    const previewArea = document.getElementById("previewArea");
+    const warningArea = document.getElementById("warningArea");
+    const rowCountPill = document.getElementById("rowCountPill");
+
+    let templateWorkbook = null;
+    let sourceWorkbook = null;
+    let templateArrayBuffer = null;
+
+    let templateHeaders = [];
+    let sourceHeaders = [];
+    let sourceRows = [];
+    let mappings = [];
+    let manualSupplierCache = new Map();
+    let selectedSupplierCache = new Map();
+
+    const today = new Date();
+    dateValueInput.value = today.toISOString().slice(0, 10);
+
+    function setStatus(text, type = "") {
+      statusBox.textContent = text;
+      statusBox.className = "status-box" + (type ? " " + type : "");
+    }
+
+    function showWarnings(warnings) {
+      if (!warnings || !warnings.length) {
+        warningArea.classList.add("hidden");
+        warningArea.innerHTML = "";
+        return;
+      }
+
+      warningArea.classList.remove("hidden");
+      const first = warnings.slice(0, 80);
+      warningArea.innerHTML = "<strong>提醒：</strong><br>" + first.map(w => "• " + escapeHtml(w)).join("<br>") +
+        (warnings.length > first.length ? `<br>...還有 ${warnings.length - first.length} 筆` : "");
+    }
+
+    function colNumberToLetter(num) {
+      let letter = "";
+      while (num > 0) {
+        const mod = (num - 1) % 26;
+        letter = String.fromCharCode(65 + mod) + letter;
+        num = Math.floor((num - mod) / 26);
+      }
+      return letter;
+    }
+
+    function normalizeText(value) {
+      return String(value ?? "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toLowerCase()
+        .replace(/[._\-\/]/g, " ");
+    }
+
+    function getCellDisplayValue(cell) {
+      if (!cell) return "";
+      const value = cell.value;
+
+      if (value === null || value === undefined) return "";
+      if (typeof value === "object") {
+        if (value.richText) return value.richText.map(t => t.text).join("");
+        if (value.text) return value.text;
+        if (value.result !== undefined && value.result !== null) return value.result;
+        if (value.formula) return "=" + value.formula;
+        if (value.hyperlink && value.text) return value.text;
+        if (value instanceof Date) return value.toISOString().slice(0,10);
+      }
+      return String(value);
+    }
+
+    function cloneStyle(style) {
+      return JSON.parse(JSON.stringify(style || {}));
+    }
+
+    function cloneValue(value) {
+      if (value === null || value === undefined) return value;
+      if (value instanceof Date) return new Date(value.getTime());
+      if (typeof value === "object") return JSON.parse(JSON.stringify(value));
+      return value;
+    }
+
+    function safeFileName(name) {
+      const trimmed = (name || "CCR_FAI_Output.xlsx").trim();
+      return trimmed.toLowerCase().endsWith(".xlsx") ? trimmed : trimmed + ".xlsx";
+    }
+
+    function escapeHtml(text) {
+      return String(text ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    async function loadWorkbookFromFile(file) {
+      const buffer = await file.arrayBuffer();
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(buffer);
+      return { wb, buffer };
+    }
+
+    function fillSheetSelect(select, workbook, includeBlank = false) {
+      select.innerHTML = includeBlank ? `<option value="">— 不指定 —</option>` : "";
+      if (!workbook) return;
+      workbook.worksheets.forEach(ws => {
+        const option = document.createElement("option");
+        option.value = ws.name;
+        option.textContent = ws.name;
+        select.appendChild(option);
+      });
+    }
+
+    function selectLikelySheet(select, preferredNames) {
+      const options = Array.from(select.options);
+      const found = options.find(opt => preferredNames.some(name => normalizeText(opt.value) === normalizeText(name)));
+      if (found) select.value = found.value;
+    }
+
+    function updateReadEnabled() {
+      readBtn.disabled = !(templateWorkbook && sourceWorkbook);
+    }
+
+    function readHeadersFromWorksheet(ws, headerRowNo) {
+      if (!ws) return [];
+      const headerRow = ws.getRow(Number(headerRowNo || 1));
+      const headers = [];
+      const maxCol = Math.max(headerRow.cellCount, ws.actualColumnCount || 0);
+
+      for (let col = 1; col <= maxCol; col++) {
+        const text = getCellDisplayValue(headerRow.getCell(col)).trim();
+        if (text) {
+          headers.push({
+            col,
+            letter: colNumberToLetter(col),
+            header: text
+          });
+        }
+      }
+
+      return headers;
+    }
+
+    function fillHeaderSelect(select, headers, includeBlank = true) {
+      select.innerHTML = includeBlank ? `<option value="">— 不指定 —</option>` : "";
+      headers.forEach(h => {
+        const option = document.createElement("option");
+        option.value = h.header;
+        option.textContent = `${h.letter} - ${h.header}`;
+        select.appendChild(option);
+      });
+    }
+
+    function selectLikelyHeader(select, patterns) {
+      const options = Array.from(select.options);
+      const found = options.find(opt => {
+        const value = normalizeText(opt.value);
+        return patterns.some(p => value.includes(normalizeText(p)));
+      });
+      if (found) select.value = found.value;
+    }
+
+    function getSelectedWorksheet(workbook, select) {
+      if (!workbook || !select.value) return null;
+      return workbook.getWorksheet(select.value);
+    }
+
+    function updateSourceLookupHeaderOptions() {
+      const ws = getSelectedWorksheet(sourceWorkbook, sourceLookupSheetSelect);
+      const headers = readHeadersFromWorksheet(ws, Number(sourceLookupHeaderRowInput.value || 1));
+      fillHeaderSelect(sourceLookupKeyColumnSelect, headers, true);
+      fillHeaderSelect(sourceLookupSupplierColumnSelect, headers, true);
+
+      selectLikelyHeader(sourceLookupKeyColumnSelect, ["part number", "part no", "part_number", "pn", "料號"]);
+      selectLikelyHeader(sourceLookupSupplierColumnSelect, ["manufacturer", "manufacturer name", "mfg", "supplier", "vendor", "供應商", "製造商"]);
+    }
+
+    function updateTemplateSheet2HeaderOptions() {
+      const ws = getSelectedWorksheet(templateWorkbook, templateSheet2Select);
+      const headers = readHeadersFromWorksheet(ws, 1);
+      fillHeaderSelect(templateSheet2SupplierColSelect, headers, true);
+      fillHeaderSelect(templateSheet2LocationColSelect, headers, true);
+
+      selectLikelyHeader(templateSheet2SupplierColSelect, ["title", "supplier", "manufacturer"]);
+      selectLikelyHeader(templateSheet2LocationColSelect, ["coo", "location", "supplier location"]);
+    }
+
+    function updateTemplateSheet3HeaderOptions() {
+      const ws = getSelectedWorksheet(templateWorkbook, templateSheet3Select);
+      const headers = readHeadersFromWorksheet(ws, 1);
+      fillHeaderSelect(templateSheet3KeyColSelect, headers, true);
+      fillHeaderSelect(templateSheet3ResultColSelect, headers, true);
+
+      // If Sheet3 has no useful header row, fallback to A/B because user's current template is simple.
+      if (!headers.length || headers.length < 2) {
+        templateSheet3KeyColSelect.innerHTML = `
+          <option value="">— 不指定 —</option>
+          <option value="__COL_1__">A 欄</option>
+          <option value="__COL_2__">B 欄</option>
+        `;
+        templateSheet3ResultColSelect.innerHTML = `
+          <option value="">— 不指定 —</option>
+          <option value="__COL_1__">A 欄</option>
+          <option value="__COL_2__">B 欄</option>
+        `;
+        templateSheet3KeyColSelect.value = "__COL_1__";
+        templateSheet3ResultColSelect.value = "__COL_2__";
+      } else {
+        selectLikelyHeader(templateSheet3KeyColSelect, ["supplier", "location", "coo", "key"]);
+        selectLikelyHeader(templateSheet3ResultColSelect, ["performed", "prime", "sub", "result"]);
+      }
+    }
+
+    function updateAllLookupSelectors() {
+      fillHeaderSelect(mainKeyColumnSelect, sourceHeaders, true);
+      selectLikelyHeader(mainKeyColumnSelect, ["part number", "part no", "part_number", "pn", "料號"]);
+
+      fillSheetSelect(sourceLookupSheetSelect, sourceWorkbook, true);
+      selectLikelySheet(sourceLookupSheetSelect, ["MFG", "Manufacturer", "Supplier", "Sheet2"]);
+
+      fillSheetSelect(templateSheet2Select, templateWorkbook, true);
+      selectLikelySheet(templateSheet2Select, ["Sheet2", "Supplier"]);
+
+      fillSheetSelect(templateSheet3Select, templateWorkbook, true);
+      selectLikelySheet(templateSheet3Select, ["Sheet3", "Prime"]);
+
+      updateSourceLookupHeaderOptions();
+      updateTemplateSheet2HeaderOptions();
+      updateTemplateSheet3HeaderOptions();
+    }
+
+    function updateLevelFilterOptions() {
+      fillHeaderSelect(levelColumnSelect, sourceHeaders, true);
+      selectLikelyHeader(levelColumnSelect, ["level", "階層", "層級"]);
+    }
+
+    function normalizeLevelValue(value) {
+      const text = String(value ?? "").trim();
+      if (text === "") return "";
+      const numberValue = Number(text);
+      if (!Number.isNaN(numberValue) && Number.isFinite(numberValue)) {
+        return String(numberValue);
+      }
+      return normalizeText(text);
+    }
+
+    function applyLevelFilter(rows) {
+      if (!enableLevelFilter || !enableLevelFilter.checked) {
+        return { rows, removed: 0, message: "" };
+      }
+
+      const levelColumn = levelColumnSelect.value;
+      if (!levelColumn) {
+        return {
+          rows,
+          removed: 0,
+          message: "已勾選 LEVEL 篩選，但未指定 LEVEL 欄位；目前未篩選。"
+        };
+      }
+
+      const allowed = String(allowedLevelValuesInput.value || "0,1")
+        .split(",")
+        .map(v => normalizeLevelValue(v))
+        .filter(Boolean);
+
+      if (!allowed.length) {
+        return {
+          rows,
+          removed: 0,
+          message: "LEVEL 保留值空白；目前未篩選。"
+        };
+      }
+
+      const allowedSet = new Set(allowed);
+      const filtered = rows.filter(row => allowedSet.has(normalizeLevelValue(row[levelColumn])));
+      return {
+        rows: filtered,
+        removed: rows.length - filtered.length,
+        message: `已依 ${levelColumn} 篩選，只保留 LEVEL = ${allowed.join(", ")}。`
+      };
+    }
+
+    templateFileInput.addEventListener("change", async (event) => {
+      manualSupplierCache = new Map();
+      selectedSupplierCache = new Map();
+      const file = event.target.files[0];
+      if (!file) return;
+
+      try {
+        setStatus("正在讀取 Template Excel…");
+        const loaded = await loadWorkbookFromFile(file);
+        templateWorkbook = loaded.wb;
+        templateArrayBuffer = loaded.buffer;
+        templateName.textContent = "已上傳：" + file.name;
+
+        fillSheetSelect(templateSheetSelect, templateWorkbook);
+        selectLikelySheet(templateSheetSelect, ["Sheet1", "CCR", "FAI"]);
+
+        fillSheetSelect(templateSheet2Select, templateWorkbook, true);
+        selectLikelySheet(templateSheet2Select, ["Sheet2", "Supplier"]);
+
+        fillSheetSelect(templateSheet3Select, templateWorkbook, true);
+        selectLikelySheet(templateSheet3Select, ["Sheet3", "Prime"]);
+
+        updateTemplateSheet2HeaderOptions();
+        updateTemplateSheet3HeaderOptions();
+
+        updateReadEnabled();
+        setStatus("Template 已讀取。接著上傳來源 Excel。", "ok");
+      } catch (err) {
+        console.error(err);
+        alert("Template 讀取失敗，請確認檔案是 .xlsx 或 .xlsm。");
+        setStatus("Template 讀取失敗。", "warn");
+      }
+    });
+
+    sourceFileInput.addEventListener("change", async (event) => {
+      manualSupplierCache = new Map();
+      selectedSupplierCache = new Map();
+      const file = event.target.files[0];
+      if (!file) return;
+
+      try {
+        setStatus("正在讀取來源 Excel…");
+        const loaded = await loadWorkbookFromFile(file);
+        sourceWorkbook = loaded.wb;
+        sourceName.textContent = "已上傳：" + file.name;
+
+        fillSheetSelect(sourceSheetSelect, sourceWorkbook);
+        fillSheetSelect(sourceLookupSheetSelect, sourceWorkbook, true);
+
+        updateReadEnabled();
+        setStatus("來源 Excel 已讀取。可以按「讀取欄位」。", "ok");
+      } catch (err) {
+        console.error(err);
+        alert("來源 Excel 讀取失敗，請確認檔案格式。");
+        setStatus("來源 Excel 讀取失敗。", "warn");
+      }
+    });
+
+    function readTemplateHeaders() {
+      const ws = templateWorkbook.getWorksheet(templateSheetSelect.value);
+      return readHeadersFromWorksheet(ws, Number(templateHeaderRowInput.value || 1));
+    }
+
+    function readSourceData() {
+      const ws = sourceWorkbook.getWorksheet(sourceSheetSelect.value);
+      const headerRowNo = Number(sourceHeaderRowInput.value || 1);
+      const headers = readHeadersFromWorksheet(ws, headerRowNo);
+
+      const rows = [];
+      const lastRow = ws.actualRowCount || ws.rowCount;
+
+      for (let r = headerRowNo + 1; r <= lastRow; r++) {
+        const row = ws.getRow(r);
+        const obj = {};
+        let hasValue = false;
+
+        headers.forEach(h => {
+          const value = getCellDisplayValue(row.getCell(h.col)).trim();
+          obj[h.header] = value;
+          if (value !== "") hasValue = true;
+        });
+
+        if (hasValue) rows.push(obj);
+      }
+
+      return { headers, rows };
+    }
+
+    function buildDefaultMapping(templateHeader) {
+      const h = normalizeText(templateHeader);
+
+      if (h.includes("assy")) return { mode: "autoNumber", source: "", fixed: "" };
+      if (h.includes("inspector") || h.includes("name of fai inspector")) return { mode: "fixed", source: "", fixed: inspectorNameInput.value || "Liao Chien Pin" };
+      if (h.includes("pass") || h.includes("fail")) return { mode: "fixed", source: "", fixed: "Pass" };
+      if (h === "date" || h.includes("date")) return { mode: "date", source: "", fixed: dateValueInput.value };
+      if ((h.includes("supplier") && h.includes("location")) || h.includes("coo")) return { mode: "supplierMultiLookup", source: "", fixed: "" };
+      if (h.includes("performed by") || h.includes("prime") || h.includes("sub tier") || h.includes("sub-tier")) return { mode: "performedByFromSheet3", source: "", fixed: "" };
+
+      return { mode: "source", source: "", fixed: "" };
+    }
+
+    function guessSourceForTemplate(templateHeader) {
+      const t = normalizeText(templateHeader);
+
+      const aliases = [
+        { keys: ["part no", "part number", "part_number", "pn"], sourcePatterns: ["part number", "part no", "part_number", "pn", "料號"] },
+        { keys: ["rev", "revision"], sourcePatterns: ["revision", "rev", "ver", "版本"] },
+        { keys: ["description", "desc"], sourcePatterns: ["description", "desc", "說明", "品名"] },
+        { keys: ["critical"], sourcePatterns: ["critical", "critical part", "cp"] },
+        { keys: ["supplier", "manufacturer", "mfg"], sourcePatterns: ["supplier", "manufacturer", "mfg", "maker", "vendor", "供應商", "製造商"] },
+      ];
+
+      for (const group of aliases) {
+        if (group.keys.some(k => t.includes(normalizeText(k)))) {
+          const found = sourceHeaders.find(sh => {
+            const s = normalizeText(sh.header);
+            return group.sourcePatterns.some(p => s.includes(normalizeText(p)));
+          });
+          if (found) return found.header;
+        }
+      }
+
+      const direct = sourceHeaders.find(sh => normalizeText(sh.header) === t);
+      if (direct) return direct.header;
+
+      const partial = sourceHeaders.find(sh => {
+        const s = normalizeText(sh.header);
+        return s && (s.includes(t) || t.includes(s));
+      });
+
+      return partial ? partial.header : "";
+    }
+
+    function autoGuessMappings() {
+      mappings.forEach(m => {
+        const h = normalizeText(m.templateHeader);
+
+        if ((h.includes("supplier") && h.includes("location")) || h.includes("coo")) {
+          m.mode = "supplierMultiLookup";
+          m.source = "";
+          return;
+        }
+
+        if (h.includes("performed by") || h.includes("prime") || h.includes("sub tier") || h.includes("sub-tier")) {
+          m.mode = "performedByFromSheet3";
+          m.source = "";
+          return;
+        }
+
+        if (["source", "lookupSupplier"].includes(m.mode)) {
+          const guessed = guessSourceForTemplate(m.templateHeader);
+          if (guessed) m.source = guessed;
+        }
+      });
+
+      renderMappingTable();
+      setStatus("已自動猜欄位。你還是要看一下，別偷懶，嗯？", "ok");
+    }
+
+    function readFields() {
+      manualSupplierCache = new Map();
+      selectedSupplierCache = new Map();
+      if (!templateWorkbook || !sourceWorkbook) return;
+
+      try {
+        templateHeaders = readTemplateHeaders();
+        const source = readSourceData();
+        sourceHeaders = source.headers;
+        updateLevelFilterOptions();
+        const levelFilterResult = applyLevelFilter(source.rows);
+        sourceRows = levelFilterResult.rows;
+
+        if (!templateHeaders.length) {
+          alert("Template 表頭列沒有讀到欄位，請確認表頭列設定。");
+          return;
+        }
+
+        if (!sourceHeaders.length) {
+          alert("來源 Excel 表頭列沒有讀到欄位，請確認來源表頭列設定。");
+          return;
+        }
+
+        mappings = templateHeaders.map(th => ({
+          templateCol: th.col,
+          templateLetter: th.letter,
+          templateHeader: th.header,
+          ...buildDefaultMapping(th.header)
+        }));
+
+        updateAllLookupSelectors();
+
+        rowCountPill.textContent = `來源資料：${sourceRows.length} 筆`;
+        renderMappingTable();
+
+        autoMapBtn.disabled = false;
+        previewBtn.disabled = false;
+        generateBtn.disabled = false;
+
+        setStatus(`欄位讀取完成。
+Template 欄位：${templateHeaders.length} 個
+來源欄位：${sourceHeaders.length} 個
+來源資料：${sourceRows.length} 筆${levelFilterResult.removed ? `（已排除 ${levelFilterResult.removed} 筆）` : ""}
+${levelFilterResult.message}`, "ok");
+      } catch (err) {
+        console.error(err);
+        alert("讀取欄位失敗，請確認 Excel 結構。");
+        setStatus("讀取欄位失敗。", "warn");
+      }
+    }
+
+    function makeSourceOptions(selected) {
+      let html = `<option value="">— 不指定 —</option>`;
+      sourceHeaders.forEach(h => {
+        const safe = escapeHtml(h.header);
+        html += `<option value="${safe}" ${h.header === selected ? "selected" : ""}>${safe}</option>`;
+      });
+      return html;
+    }
+
+    function renderMappingTable() {
+      if (!mappings.length) {
+        mappingArea.innerHTML = `<div class="empty">還沒讀取欄位。</div>`;
+        return;
+      }
+
+      const rowsHtml = mappings.map((m, idx) => {
+        return `
+          <tr>
+            <td class="col-letter">${escapeHtml(m.templateLetter)}</td>
+            <td class="template-header">${escapeHtml(m.templateHeader)}</td>
+            <td>
+              <select data-idx="${idx}" data-field="mode">
+                <option value="source" ${m.mode === "source" ? "selected" : ""}>來源欄位</option>
+                <option value="autoNumber" ${m.mode === "autoNumber" ? "selected" : ""}>自動編號</option>
+                <option value="fixed" ${m.mode === "fixed" ? "selected" : ""}>固定值</option>
+                <option value="date" ${m.mode === "date" ? "selected" : ""}>日期</option>
+                <option value="formula" ${m.mode === "formula" ? "selected" : ""}>沿用 Template 公式</option>
+                <option value="supplierMultiLookup" ${m.mode === "supplierMultiLookup" ? "selected" : ""}>Supplier 多層查詢</option>
+                <option value="performedByFromSheet3" ${m.mode === "performedByFromSheet3" ? "selected" : ""}>依 Sheet3 產生</option>
+                <option value="blank" ${m.mode === "blank" ? "selected" : ""}>空白</option>
+              </select>
+            </td>
+            <td>
+              <select data-idx="${idx}" data-field="source">
+                ${makeSourceOptions(m.source)}
+              </select>
+            </td>
+            <td>
+              <input type="text" data-idx="${idx}" data-field="fixed" value="${escapeHtml(m.fixed)}" placeholder="固定值 / 日期 / 備註" />
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      mappingArea.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>欄</th>
+              <th>Template Sheet 欄位</th>
+              <th>填入方式</th>
+              <th>來源 Excel 欄位</th>
+              <th>固定值 / 日期</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+
+      mappingArea.querySelectorAll("select, input").forEach(el => {
+        el.addEventListener("change", updateMappingFromControl);
+        el.addEventListener("input", updateMappingFromControl);
+      });
+    }
+
+    function updateMappingFromControl(event) {
+      const idx = Number(event.target.dataset.idx);
+      const field = event.target.dataset.field;
+      if (!Number.isInteger(idx) || !field || !mappings[idx]) return;
+      mappings[idx][field] = event.target.value;
+    }
+
+    function getColumnNumberByHeader(headers, headerValue) {
+      if (!headerValue) return null;
+      if (String(headerValue).startsWith("__COL_")) {
+        return Number(String(headerValue).replace("__COL_", "").replace("__", ""));
+      }
+      const found = headers.find(h => h.header === headerValue);
+      return found ? found.col : null;
+    }
+
+    function buildLookupFromSheet(ws, headerRowNo, keyHeader, valueHeader, warnings, label) {
+      const map = new Map();
+      if (!ws || !keyHeader || !valueHeader) return map;
+
+      const headers = readHeadersFromWorksheet(ws, headerRowNo);
+      const keyCol = getColumnNumberByHeader(headers, keyHeader);
+      const valueCol = getColumnNumberByHeader(headers, valueHeader);
+
+      if (!keyCol || !valueCol) {
+        warnings.push(`${label} 欄位設定不完整，無法建立對照表。`);
+        return map;
+      }
+
+      const lastRow = ws.actualRowCount || ws.rowCount;
+      for (let r = Number(headerRowNo || 1) + 1; r <= lastRow; r++) {
+        const row = ws.getRow(r);
+        const key = getCellDisplayValue(row.getCell(keyCol)).trim();
+        const value = getCellDisplayValue(row.getCell(valueCol)).trim();
+        if (key && value) {
+          map.set(normalizeText(key), value);
+        }
+      }
+
+      return map;
+    }
+
+    function buildMultiLookupFromSheet(ws, headerRowNo, keyHeader, valueHeader, warnings, label) {
+      const map = new Map();
+      if (!ws || !keyHeader || !valueHeader) return map;
+
+      const headers = readHeadersFromWorksheet(ws, headerRowNo);
+      const keyCol = getColumnNumberByHeader(headers, keyHeader);
+      const valueCol = getColumnNumberByHeader(headers, valueHeader);
+
+      if (!keyCol || !valueCol) {
+        warnings.push(`${label} 欄位設定不完整，無法建立多筆 Supplier 對照表。`);
+        return map;
+      }
+
+      const lastRow = ws.actualRowCount || ws.rowCount;
+      for (let r = Number(headerRowNo || 1) + 1; r <= lastRow; r++) {
+        const row = ws.getRow(r);
+        const key = getCellDisplayValue(row.getCell(keyCol)).trim();
+        const value = getCellDisplayValue(row.getCell(valueCol)).trim();
+
+        if (key && value) {
+          const normalizedKey = normalizeText(key);
+          if (!map.has(normalizedKey)) map.set(normalizedKey, []);
+          const list = map.get(normalizedKey);
+
+          // Avoid duplicated choices for the same key.
+          if (!list.some(item => normalizeText(item) === normalizeText(value))) {
+            list.push(value);
+          }
+        }
+      }
+
+      return map;
+    }
+
+    function chooseSupplierFromList(mainKey, supplierList, rowIndex, warnings) {
+      if (!supplierList || !supplierList.length) return "";
+
+      if (supplierList.length === 1) return supplierList[0];
+
+      const cacheKey = normalizeText(mainKey);
+      if (selectedSupplierCache.has(cacheKey)) {
+        return selectedSupplierCache.get(cacheKey);
+      }
+
+      const optionsText = supplierList
+        .map((supplier, index) => `${index + 1}. ${supplier}`)
+        .join("\\n");
+
+      let selectedSupplier = "";
+
+      while (!selectedSupplier) {
+        const answer = window.prompt(
+          `Key「${mainKey}」找到 ${supplierList.length} 個 Supplier。\\n\\n請輸入要使用的編號：\\n${optionsText}`,
+          "1"
+        );
+
+        if (answer === null) {
+          warnings.push(`第 ${rowIndex + 1} 筆：Key「${mainKey}」有多個 Supplier，但未選擇；使用第 1 個「${supplierList[0]}」。`);
+          selectedSupplier = supplierList[0];
+          break;
+        }
+
+        const selectedIndex = Number(String(answer).trim()) - 1;
+        if (Number.isInteger(selectedIndex) && selectedIndex >= 0 && selectedIndex < supplierList.length) {
+          selectedSupplier = supplierList[selectedIndex];
+          break;
+        }
+
+        alert(`請輸入 1 到 ${supplierList.length} 之間的數字。`);
+      }
+
+      selectedSupplierCache.set(cacheKey, selectedSupplier);
+      warnings.push(`第 ${rowIndex + 1} 筆：Key「${mainKey}」有多個 Supplier，已選擇「${selectedSupplier}」。`);
+      return selectedSupplier;
+    }
+
+    function buildLookupFromColumnsWithoutHeaders(ws, keyCol, valueCol, warnings, label) {
+      const map = new Map();
+      if (!ws || !keyCol || !valueCol) return map;
+
+      const lastRow = ws.actualRowCount || ws.rowCount;
+      for (let r = 1; r <= lastRow; r++) {
+        const row = ws.getRow(r);
+        const key = getCellDisplayValue(row.getCell(keyCol)).trim();
+        const value = getCellDisplayValue(row.getCell(valueCol)).trim();
+        if (key && value) {
+          map.set(normalizeText(key), value);
+        }
+      }
+
+      return map;
+    }
+
+    function prepareSupplierTools(warnings) {
+      const mainKeyColumn = mainKeyColumnSelect.value;
+      const sourceLookupWs = getSelectedWorksheet(sourceWorkbook, sourceLookupSheetSelect);
+      const sourceLookupHeaderRow = Number(sourceLookupHeaderRowInput.value || 1);
+
+      const sourceSupplierLookup = buildMultiLookupFromSheet(
+        sourceLookupWs,
+        sourceLookupHeaderRow,
+        sourceLookupKeyColumnSelect.value,
+        sourceLookupSupplierColumnSelect.value,
+        warnings,
+        "來源 Excel 查詢 Sheet"
+      );
+
+      const templateSheet2Ws = getSelectedWorksheet(templateWorkbook, templateSheet2Select);
+      const templateSupplierLocationLookup = buildLookupFromSheet(
+        templateSheet2Ws,
+        1,
+        templateSheet2SupplierColSelect.value,
+        templateSheet2LocationColSelect.value,
+        warnings,
+        "Template Sheet2"
+      );
+
+      const templateSheet3Ws = getSelectedWorksheet(templateWorkbook, templateSheet3Select);
+      let performedByLookup = new Map();
+
+      if (templateSheet3KeyColSelect.value && templateSheet3ResultColSelect.value) {
+        if (templateSheet3KeyColSelect.value.startsWith("__COL_") || templateSheet3ResultColSelect.value.startsWith("__COL_")) {
+          const keyCol = getColumnNumberByHeader([], templateSheet3KeyColSelect.value);
+          const resultCol = getColumnNumberByHeader([], templateSheet3ResultColSelect.value);
+          performedByLookup = buildLookupFromColumnsWithoutHeaders(
+            templateSheet3Ws,
+            keyCol,
+            resultCol,
+            warnings,
+            "Template Sheet3"
+          );
+        } else {
+          performedByLookup = buildLookupFromSheet(
+            templateSheet3Ws,
+            1,
+            templateSheet3KeyColSelect.value,
+            templateSheet3ResultColSelect.value,
+            warnings,
+            "Template Sheet3"
+          );
+        }
+      }
+
+      function getSupplierLocation(sourceRow, rowIndex) {
+        if (!mainKeyColumn) {
+          warnings.push(`第 ${rowIndex + 1} 筆：未設定主表 Key 欄位，無法做 Supplier 多層查詢。`);
+          return "";
+        }
+
+        const mainKey = sourceRow[mainKeyColumn] ?? "";
+        if (!mainKey) {
+          warnings.push(`第 ${rowIndex + 1} 筆：主表 Key 欄位空白。`);
+          return "";
+        }
+
+        let supplierName = "";
+
+        if (sourceSupplierLookup.size > 0) {
+          const supplierList = sourceSupplierLookup.get(normalizeText(mainKey)) || [];
+          supplierName = chooseSupplierFromList(mainKey, supplierList, rowIndex, warnings);
+
+          if (!supplierName) {
+            const cacheKey = normalizeText(mainKey);
+
+            if (manualSupplierCache.has(cacheKey)) {
+              supplierName = manualSupplierCache.get(cacheKey);
+            } else if (enableManualSupplierInput && enableManualSupplierInput.checked) {
+              const input = window.prompt(
+                `來源查詢 Sheet 找不到 Key：${mainKey}\n\n請手動輸入這筆資料的 Supplier 名稱：\n例如：AVEX、EATON、OMRON`,
+                ""
+              );
+
+              if (input && input.trim()) {
+                supplierName = input.trim();
+                manualSupplierCache.set(cacheKey, supplierName);
+                warnings.push(`第 ${rowIndex + 1} 筆：Key「${mainKey}」使用手動輸入 Supplier「${supplierName}」。`);
+              } else {
+                warnings.push(`第 ${rowIndex + 1} 筆：來源查詢 Sheet 找不到 Key「${mainKey}」，且未手動輸入 Supplier。`);
+              }
+            } else {
+              warnings.push(`第 ${rowIndex + 1} 筆：來源查詢 Sheet 找不到 Key「${mainKey}」。`);
+            }
+          }
+        } else {
+          supplierName = mainKey;
+        }
+
+        if (!supplierName) return "";
+
+        let supplierLocation = templateSupplierLocationLookup.get(normalizeText(supplierName)) || "";
+
+        if (!supplierLocation) {
+          if (enableManualSupplierInput && enableManualSupplierInput.checked) {
+            const manualLocation = window.prompt(
+              `Template Sheet2 找不到 Supplier：${supplierName}\n\n請手動輸入 Supplier & Location：\n例如：EATON/GERMANY、AVEX/TAIWAN`,
+              ""
+            );
+
+            if (manualLocation && manualLocation.trim()) {
+              supplierLocation = manualLocation.trim();
+              warnings.push(`第 ${rowIndex + 1} 筆：Supplier「${supplierName}」使用手動輸入 Supplier & Location「${supplierLocation}」。`);
+            }
+          }
+
+          if (!supplierLocation) {
+            warnings.push(`第 ${rowIndex + 1} 筆：Template Sheet2 找不到 Supplier「${supplierName}」。`);
+            return supplierName;
+          }
+        }
+
+        return supplierLocation;
+      }
+
+      function getPerformedBy(supplierLocation, rowIndex) {
+        if (!supplierLocation) {
+          warnings.push(`第 ${rowIndex + 1} 筆：Supplier & Location 空白，FAI Performed By 使用預設值。`);
+          return defaultPerformedByInput.value || "Sub-tier";
+        }
+
+        const exact = performedByLookup.get(normalizeText(supplierLocation));
+        if (exact) return exact;
+
+        // Friendly fallback for the current template style.
+        if (normalizeText(supplierLocation) === normalizeText("AVEX/TAIWAN")) return "Prime";
+
+        return defaultPerformedByInput.value || "Sub-tier";
+      }
+
+      return { getSupplierLocation, getPerformedBy };
+    }
+
+    function getMappedValue(mapping, sourceRow, index, tools, currentOutputRow, targetRowNo = null) {
+      switch (mapping.mode) {
+        case "source":
+          return sourceRow[mapping.source] ?? "";
+        case "autoNumber": {
+          const startRow = Number(autoNumberStartRowInput.value || 3);
+          const firstValue = Number(autoNumberFirstValueInput.value || 1);
+          if (targetRowNo !== null && targetRowNo < startRow) return "";
+          const rowNo = targetRowNo !== null ? targetRowNo : startRow + index;
+          return firstValue + (rowNo - startRow);
+        }
+        case "fixed":
+          return mapping.fixed ?? "";
+        case "date":
+          return mapping.fixed || dateValueInput.value || new Date().toISOString().slice(0,10);
+        case "formula":
+          return "__FORMULA__";
+        case "supplierMultiLookup": {
+          return currentOutputRow.__supplierLocation || tools.getSupplierLocation(sourceRow, index);
+        }
+        case "performedByFromSheet3": {
+          const loc = currentOutputRow.__supplierLocation || tools.getSupplierLocation(sourceRow, index);
+          currentOutputRow.__supplierLocation = loc;
+          return tools.getPerformedBy(loc, index);
+        }
+        case "blank":
+          return "";
+        default:
+          return "";
+      }
+    }
+
+    function shiftFormulaRowRefs(formula, fromRow, toRow) {
+      if (!formula) return formula;
+      const offset = toRow - fromRow;
+
+      return formula.replace(/(\$?[A-Z]{1,3})(\$?)(\d+)/g, (match, col, dollarRow, rowNum) => {
+        if (dollarRow === "$") return match;
+        const newRow = Number(rowNum) + offset;
+        return `${col}${newRow}`;
+      });
+    }
+
+    function clearOutputRows(ws, startRow) {
+      const lastRow = Math.max(ws.actualRowCount || 0, startRow);
+      if (lastRow >= startRow) {
+        ws.spliceRows(startRow, lastRow - startRow + 1);
+      }
+    }
+
+    async function generateWorkbook(download = true) {
+      if (!templateArrayBuffer || !sourceRows.length || !mappings.length) {
+        alert("請先上傳檔案並讀取欄位。");
+        return null;
+      }
+
+      const warnings = [];
+      const tools = prepareSupplierTools(warnings);
+
+      const outputWb = new ExcelJS.Workbook();
+      await outputWb.xlsx.load(templateArrayBuffer.slice(0));
+
+      const ws = outputWb.getWorksheet(templateSheetSelect.value);
+      const templateStartRow = Number(templateStartRowInput.value || 2);
+
+      const baseRow = ws.getRow(templateStartRow);
+      const baseRowSnapshot = [];
+      const maxCol = Math.max(ws.actualColumnCount || 0, ...mappings.map(m => m.templateCol));
+
+      for (let col = 1; col <= maxCol; col++) {
+        const cell = baseRow.getCell(col);
+        baseRowSnapshot[col] = {
+          value: cloneValue(cell.value),
+          style: cloneStyle(cell.style),
+          numFmt: cell.numFmt,
+          alignment: cell.alignment ? cloneStyle(cell.alignment) : undefined,
+          border: cell.border ? cloneStyle(cell.border) : undefined,
+          fill: cell.fill ? cloneStyle(cell.fill) : undefined,
+          font: cell.font ? cloneStyle(cell.font) : undefined,
+          protection: cell.protection ? cloneStyle(cell.protection) : undefined
+        };
+      }
+
+      clearOutputRows(ws, templateStartRow);
+
+      for (let i = 0; i < sourceRows.length; i++) {
+        const targetRowNo = templateStartRow + i;
+        const targetRow = ws.getRow(targetRowNo);
+
+        for (let col = 1; col <= maxCol; col++) {
+          const targetCell = targetRow.getCell(col);
+          const snap = baseRowSnapshot[col] || {};
+          targetCell.style = cloneStyle(snap.style);
+          targetCell.numFmt = snap.numFmt;
+          targetCell.alignment = snap.alignment ? cloneStyle(snap.alignment) : undefined;
+          targetCell.border = snap.border ? cloneStyle(snap.border) : undefined;
+          targetCell.fill = snap.fill ? cloneStyle(snap.fill) : undefined;
+          targetCell.font = snap.font ? cloneStyle(snap.font) : undefined;
+          targetCell.protection = snap.protection ? cloneStyle(snap.protection) : undefined;
+        }
+
+        const currentOutputRow = {};
+        currentOutputRow.__supplierLocation = tools.getSupplierLocation(sourceRows[i], i);
+
+        mappings.forEach(mapping => {
+          const cell = targetRow.getCell(mapping.templateCol);
+          const snap = baseRowSnapshot[mapping.templateCol] || {};
+          const mappedValue = getMappedValue(mapping, sourceRows[i], i, tools, currentOutputRow, targetRowNo);
+
+          if (mappedValue === "__FORMULA__") {
+            const originalValue = snap.value;
+            if (originalValue && typeof originalValue === "object" && originalValue.formula) {
+              cell.value = {
+                formula: shiftFormulaRowRefs(originalValue.formula, templateStartRow, targetRowNo)
+              };
+            } else if (typeof originalValue === "string" && originalValue.startsWith("=")) {
+              cell.value = {
+                formula: shiftFormulaRowRefs(originalValue.slice(1), templateStartRow, targetRowNo)
+              };
+            } else {
+              cell.value = "";
+            }
+          } else if (mapping.mode === "date") {
+            const dateText = String(mappedValue || "");
+            if (/^\d{4}-\d{2}-\d{2}$/.test(dateText)) {
+              // Keep date as a text value to avoid browser / ExcelJS timezone shifting
+              // e.g. 2026-05-05 accidentally becoming 2026-05-04.
+              const [yyyy, mm, dd] = dateText.split("-");
+              cell.value = `${yyyy}/${mm}/${dd}`;
+              cell.numFmt = "@";
+            } else {
+              cell.value = dateText;
+              cell.numFmt = "@";
+            }
+          } else {
+            cell.value = mappedValue;
+          }
+        });
+
+        targetRow.commit && targetRow.commit();
+      }
+
+      outputWb.calcProperties.fullCalcOnLoad = true;
+
+      showWarnings(warnings);
+
+      if (download) {
+        const buffer = await outputWb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        });
+        saveAs(blob, safeFileName(outputNameInput.value));
+
+        if (warnings.length) {
+          setStatus(`已產生 Excel：${safeFileName(outputNameInput.value)}
+但有 ${warnings.length} 筆提醒，請看右側下方提醒區。`, "warn");
+        } else {
+          setStatus("已產生 Excel：" + safeFileName(outputNameInput.value), "ok");
+        }
+      }
+
+      return outputWb;
+    }
+
+    function renderPreview() {
+      if (!sourceRows.length || !mappings.length) {
+        alert("請先讀取欄位。");
+        return;
+      }
+
+      const warnings = [];
+      const tools = prepareSupplierTools(warnings);
+      const previewRows = sourceRows.slice(0, 5);
+
+      let html = `
+        <table>
+          <thead>
+            <tr>
+              ${mappings.map(m => `<th>${escapeHtml(m.templateHeader)}</th>`).join("")}
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      previewRows.forEach((row, idx) => {
+        const currentOutputRow = {};
+        currentOutputRow.__supplierLocation = tools.getSupplierLocation(row, idx);
+
+        html += "<tr>";
+        mappings.forEach(m => {
+          let value = getMappedValue(m, row, idx, tools, currentOutputRow, Number(templateStartRowInput.value || 2) + idx);
+          if (value === "__FORMULA__") value = "沿用公式";
+          html += `<td>${escapeHtml(value)}</td>`;
+        });
+        html += "</tr>";
+      });
+
+      html += "</tbody></table>";
+      previewArea.innerHTML = html;
+      previewArea.classList.remove("hidden");
+      showWarnings(warnings);
+    }
+
+    readBtn.addEventListener("click", readFields);
+    autoMapBtn.addEventListener("click", autoGuessMappings);
+    previewBtn.addEventListener("click", renderPreview);
+    generateBtn.addEventListener("click", () => generateWorkbook(true));
+
+    sourceLookupSheetSelect.addEventListener("change", updateSourceLookupHeaderOptions);
+    sourceLookupHeaderRowInput.addEventListener("change", updateSourceLookupHeaderOptions);
+    templateSheet2Select.addEventListener("change", updateTemplateSheet2HeaderOptions);
+    templateSheet3Select.addEventListener("change", updateTemplateSheet3HeaderOptions);
+
+    [templateSheetSelect, sourceSheetSelect, templateHeaderRowInput, sourceHeaderRowInput, enableLevelFilter, levelColumnSelect, allowedLevelValuesInput].forEach(el => {
+      el.addEventListener("change", () => {
+        if (templateWorkbook && sourceWorkbook) {
+          autoMapBtn.disabled = true;
+          previewBtn.disabled = true;
+          generateBtn.disabled = true;
+          mappingArea.innerHTML = `<div class="empty">設定已變更。<br>請重新按「讀取欄位」。</div>`;
+          previewArea.classList.add("hidden");
+          showWarnings([]);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
